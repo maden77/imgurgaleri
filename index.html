@@ -1,56 +1,542 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-    <title>QR Code Reader</title>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Reader Online</title>
     <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: Arial, sans-serif;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 30px;
+            width: 100%;
             max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
         }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .scanner-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto 30px;
+            border-radius: 15px;
+            overflow: hidden;
+            border: 3px solid #ddd;
+        }
+
         #reader {
-            width: 500px;
-            height: 500px;
-            border: 2px solid #333;
-            margin: 20px auto;
+            width: 100%;
+            height: 400px;
+            background: #f5f5f5;
         }
-        #result {
-            padding: 20px;
-            background: #f0f0f0;
-            margin: 20px 0;
-            min-height: 50px;
-            word-wrap: break-word;
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
         }
-        button {
-            padding: 10px 20px;
-            background: #007bff;
-            color: white;
+
+        .btn {
+            padding: 12px 30px;
             border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 600;
             cursor: pointer;
-            margin: 5px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
-        button:hover {
-            background: #0056b3;
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-danger {
+            background: #ff4757;
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .result-container {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+
+        .result-title {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .result-content {
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            word-break: break-all;
+            font-family: 'Courier New', monospace;
+            line-height: 1.6;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .camera-select {
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        #cameraSelect {
+            padding: 8px 15px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            font-size: 14px;
+            min-width: 200px;
+        }
+
+        .qr-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 250px;
+            height: 250px;
+            border: 2px solid rgba(102, 126, 234, 0.5);
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .scanner-container {
+                height: 300px;
+            }
+            
+            #reader {
+                height: 300px;
+            }
+            
+            .btn {
+                padding: 10px 20px;
+                font-size: 14px;
+            }
         }
     </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
-    <h1>QR Code Reader</h1>
-    
-    <div id="reader"></div>
-    
-    <div>
-        <button id="startBtn">Mulai Scan</button>
-        <button id="stopBtn">Stop Scan</button>
-        <button id="uploadBtn">Unggah Gambar</button>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-qrcode"></i> QR Code Scanner</h1>
+            <p>Arahkan kamera ke QR code untuk memindai</p>
+        </div>
+
+        <div class="scanner-container">
+            <div id="reader"></div>
+            <div class="qr-overlay"></div>
+        </div>
+
+        <div class="camera-select">
+            <select id="cameraSelect" class="form-control">
+                <option value="">Pilih Kamera...</option>
+            </select>
+        </div>
+
+        <div class="controls">
+            <button id="startBtn" class="btn btn-primary">
+                <i class="fas fa-play"></i> Mulai Scan
+            </button>
+            <button id="stopBtn" class="btn btn-danger">
+                <i class="fas fa-stop"></i> Stop Scan
+            </button>
+            <button id="uploadBtn" class="btn btn-secondary">
+                <i class="fas fa-upload"></i> Unggah Gambar
+            </button>
+            <button id="copyBtn" class="btn btn-secondary">
+                <i class="far fa-copy"></i> Salin Teks
+            </button>
+        </div>
+
+        <div class="loading" id="loading">
+            <i class="fas fa-spinner fa-spin"></i> Memuat kamera...
+        </div>
+
         <input type="file" id="fileInput" accept="image/*" style="display: none;">
+
+        <div class="result-container">
+            <h3 class="result-title">
+                <i class="fas fa-clipboard-check"></i> Hasil Scan
+            </h3>
+            <div id="result" class="result-content">
+                Hasil scan akan muncul di sini...
+            </div>
+        </div>
     </div>
-    
-    <div id="result">Hasil akan muncul di sini...</div>
-    
+
+    <!-- HTML5 QR Code Scanner Library -->
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-    <script src="app.js"></script>
+    
+    <script>
+        // Inisialisasi variabel
+        let html5QrCode;
+        let currentCameraId = null;
+        const loadingElement = document.getElementById('loading');
+        const resultElement = document.getElementById('result');
+        const cameraSelect = document.getElementById('cameraSelect');
+        const copyBtn = document.getElementById('copyBtn');
+        let lastResult = '';
+
+        // Load library dan inisialisasi scanner
+        document.addEventListener('DOMContentLoaded', async function() {
+            try {
+                // Inisialisasi QR scanner
+                html5QrCode = new Html5Qrcode("reader");
+                
+                // Load daftar kamera
+                await loadCameras();
+                
+                // Setup event listeners
+                setupEventListeners();
+                
+                // Coba mulai scanner secara otomatis
+                autoStartScanner();
+                
+            } catch (error) {
+                showError("Gagal memuat scanner: " + error.message);
+            }
+        });
+
+        // Fungsi untuk memuat daftar kamera
+        async function loadCameras() {
+            try {
+                const devices = await Html5Qrcode.getCameras();
+                
+                if (devices && devices.length > 0) {
+                    cameraSelect.innerHTML = '<option value="">Pilih Kamera...</option>';
+                    devices.forEach(device => {
+                        const option = document.createElement('option');
+                        option.value = device.id;
+                        option.text = device.label || `Kamera ${device.id}`;
+                        cameraSelect.appendChild(option);
+                    });
+                    
+                    // Pilih kamera belakang jika tersedia
+                    const backCamera = devices.find(device => 
+                        device.label.toLowerCase().includes('back') || 
+                        device.label.toLowerCase().includes('rear')
+                    );
+                    
+                    if (backCamera) {
+                        cameraSelect.value = backCamera.id;
+                        currentCameraId = backCamera.id;
+                    }
+                } else {
+                    cameraSelect.innerHTML = '<option value="">Tidak ada kamera ditemukan</option>';
+                    showError("Tidak ada kamera yang tersedia");
+                }
+            } catch (error) {
+                console.error("Error loading cameras:", error);
+                showError("Tidak dapat mengakses kamera. Pastikan izin kamera diberikan.");
+            }
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            document.getElementById('startBtn').addEventListener('click', startScanning);
+            document.getElementById('stopBtn').addEventListener('click', stopScanning);
+            document.getElementById('uploadBtn').addEventListener('click', () => {
+                document.getElementById('fileInput').click();
+            });
+            
+            document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+            cameraSelect.addEventListener('change', onCameraChange);
+            copyBtn.addEventListener('click', copyToClipboard);
+        }
+
+        // Coba mulai scanner otomatis
+        async function autoStartScanner() {
+            if (currentCameraId) {
+                // Tunggu sebentar sebelum mulai
+                setTimeout(() => {
+                    startScanning();
+                }, 500);
+            }
+        }
+
+        // Mulai scanning
+        async function startScanning() {
+            if (!currentCameraId) {
+                showError("Silakan pilih kamera terlebih dahulu");
+                return;
+            }
+
+            try {
+                loadingElement.classList.add('active');
+                
+                // Konfigurasi scanner
+                const config = {
+                    fps: 10,
+                    qrbox: 250,
+                    aspectRatio: 1.0
+                };
+
+                // Mulai scanner
+                await html5QrCode.start(
+                    currentCameraId,
+                    config,
+                    onScanSuccess,
+                    onScanError
+                );
+                
+                // Update UI
+                document.getElementById('startBtn').style.display = 'none';
+                document.getElementById('stopBtn').style.display = 'flex';
+                
+            } catch (error) {
+                showError("Gagal memulai scanner: " + error.message);
+            } finally {
+                loadingElement.classList.remove('active');
+            }
+        }
+
+        // Stop scanning
+        async function stopScanning() {
+            try {
+                if (html5QrCode && html5QrCode.isScanning) {
+                    await html5QrCode.stop();
+                    console.log("QR Code scanning stopped.");
+                    
+                    // Update UI
+                    document.getElementById('startBtn').style.display = 'flex';
+                    document.getElementById('stopBtn').style.display = 'none';
+                }
+            } catch (error) {
+                console.error("Error stopping scanner:", error);
+            }
+        }
+
+        // Ketika kamera dipilih
+        function onCameraChange(event) {
+            currentCameraId = event.target.value;
+            
+            // Jika scanner sedang berjalan, restart dengan kamera baru
+            if (html5QrCode && html5QrCode.isScanning) {
+                stopScanning().then(() => {
+                    setTimeout(() => startScanning(), 500);
+                });
+            }
+        }
+
+        // Handle file upload
+        async function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            try {
+                loadingElement.classList.add('active');
+                
+                // Stop scanner jika sedang berjalan
+                if (html5QrCode && html5QrCode.isScanning) {
+                    await stopScanning();
+                }
+
+                // Scan file
+                const result = await html5QrCode.scanFile(file, true);
+                
+                // Tampilkan hasil
+                showResult(result, "Dari file gambar");
+                
+            } catch (error) {
+                showError("Gagal membaca QR code dari gambar: " + error.message);
+            } finally {
+                loadingElement.classList.remove('active');
+                // Reset input file
+                event.target.value = '';
+            }
+        }
+
+        // Callback ketika scan berhasil
+        function onScanSuccess(decodedText, decodedResult) {
+            // Hindari duplikasi hasil
+            if (decodedText === lastResult) return;
+            
+            lastResult = decodedText;
+            
+            // Tampilkan hasil
+            showResult(decodedText, "Dari kamera");
+            
+            // Tambahkan sukses
+            playSuccessSound();
+            showSuccessAnimation();
+            
+            // Opsional: auto-stop setelah berhasil
+            // setTimeout(() => stopScanning(), 2000);
+        }
+
+        // Callback ketika scan error
+        function onScanError(error) {
+            // Biarkan kosong - error handling untuk scanning berkelanjutan
+        }
+
+        // Tampilkan hasil
+        function showResult(text, source) {
+            const timestamp = new Date().toLocaleTimeString();
+            resultElement.innerHTML = `
+                <strong>Waktu:</strong> ${timestamp}<br>
+                <strong>Sumber:</strong> ${source}<br>
+                <strong>Hasil:</strong><br>
+                <div style="margin-top: 10px; padding: 10px; background: #f8f9fa; border-radius: 5px;">
+                    ${escapeHtml(text)}
+                </div>
+            `;
+            
+            // Simpan ke clipboard otomatis
+            copyToClipboard(text);
+        }
+
+        // Tampilkan error
+        function showError(message) {
+            resultElement.innerHTML = `
+                <div style="color: #dc3545;">
+                    <i class="fas fa-exclamation-triangle"></i> ${escapeHtml(message)}
+                </div>
+            `;
+        }
+
+        // Salin ke clipboard
+        function copyToClipboard(textToCopy = null) {
+            const text = textToCopy || lastResult;
+            
+            if (!text) {
+                showError("Tidak ada teks untuk disalin");
+                return;
+            }
+
+            navigator.clipboard.writeText(text).then(() => {
+                // Tampilkan feedback
+                const originalText = copyBtn.innerHTML;
+                copyBtn.innerHTML = '<i class="fas fa-check"></i> Tersalin!';
+                copyBtn.style.background = '#28a745';
+                
+                setTimeout(() => {
+                    copyBtn.innerHTML = originalText;
+                    copyBtn.style.background = '';
+                }, 2000);
+            }).catch(err => {
+                console.error('Gagal menyalin: ', err);
+                showError("Gagal menyalin ke clipboard");
+            });
+        }
+
+        // Escape HTML untuk keamanan
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Mainkan suara sukses
+        function playSuccessSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.5);
+            } catch (error) {
+                // Ignore audio errors
+            }
+        }
+
+        // Tampilkan animasi sukses
+        function showSuccessAnimation() {
+            const overlay = document.querySelector('.qr-overlay');
+            overlay.style.borderColor = '#28a745';
+            overlay.style.boxShadow = '0 0 20px #28a745';
+            
+            setTimeout(() => {
+                overlay.style.borderColor = 'rgba(102, 126, 234, 0.5)';
+                overlay.style.boxShadow = 'none';
+            }, 1000);
+        }
+
+        // Handle page visibility change
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden && html5QrCode && html5QrCode.isScanning) {
+                stopScanning();
+            }
+        });
+    </script>
 </body>
 </html>
